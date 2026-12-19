@@ -236,7 +236,7 @@ sequenceDiagram
 
 ## 6. 역색인 기반 검색 (`SEARCH <keyword>` / `SEARCH --author=<name>`)
 
-검색 명령은 `CommitGraph` 전체를 순회하지 않고 `InvertedCommitIndex`에서 후보 해시 목록만 먼저 가져온 뒤, 해당 해시에 대해서만 `CommitGraph.get_commit()`을 $O(1)$로 호출해 결과를 조합합니다.
+검색 명령은 `CommitGraph` 전체를 순회하지 않고 `InvertedCommitIndex`에서 후보 해시 목록만 먼저 가져옵니다. 다중 단어 질의는 후보 메시지만 토큰 단위 `AhoCorasickMatcher`로 연속 구문을 검증한 뒤, 일치한 해시에 대해서만 `CommitGraph.get_commit()`을 $O(1)$로 호출해 결과를 조합합니다.
 
 ```mermaid
 sequenceDiagram

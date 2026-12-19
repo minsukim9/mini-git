@@ -26,7 +26,7 @@ flowchart TD
     Main["main.py (Composition Root)"]
     CLI["cli 패키지 (MiniGitCLI, CommandParser, OutputFormatter)"]
     Cmd["command 패키지 (CommandDispatcher, *Command 9종)"]
-    Core["core 패키지 (Repository, CommitGraph, CommitGraphAnalyzer, InvertedCommitIndex, MergeSorter, Sha256HashGenerator)"]
+    Core["core 패키지 (Repository, CommitGraph, Analyzer, Index, AhoCorasickMatcher, Sorter, HashGenerator)"]
     Iface["interface 패키지 (HashGenerator, Sorter, CommitIndex, GraphStorage, GraphAnalyzer, CommandHandler)"]
     Model["model 패키지 (Commit, CommandRequest, CommandResult)"]
     Exc["exception 패키지 (MiniGitError 및 하위 예외 7종)"]
@@ -59,7 +59,7 @@ flowchart TD
 | `mini_git/model` | 불변 값 객체 및 전송 모델 정의 | `Commit`, `CommandRequest`, `CommandResult` |
 | `mini_git/exception` | 표준화된 도메인 예외 계층 | `MiniGitError`, `InvalidArgsError`, `RepositoryNotInitializedError`, `UnknownBranchError`, `BranchAlreadyExistsError`, `UnknownCommitError`, `DuplicateCommitError`, `CycleDetectedError` |
 | `mini_git/interface` | 역할별 추상 계약 정의 | `HashGenerator`, `Sorter`, `CommitIndex`, `GraphStorage`, `GraphAnalyzer`, `CommandHandler` |
-| `mini_git/core` | 그래프, 탐색, 정렬, 역색인, 해시, 저장소 구현 | `CommitGraph`, `CommitGraphAnalyzer`, `InvertedCommitIndex`, `MergeSorter`, `Sha256HashGenerator`, `Repository` |
+| `mini_git/core` | 그래프, 탐색, 정렬, 역색인, 구문 검색, 해시, 저장소 구현 | `CommitGraph`, `CommitGraphAnalyzer`, `InvertedCommitIndex`, `AhoCorasickMatcher`, `MergeSorter`, `Sha256HashGenerator`, `Repository` |
 | `mini_git/command` | 개별 명령 검증/실행 및 라우팅 | `CommandDispatcher`, `InitCommand`, `BranchCommand`, `SwitchCommand`, `CommitCommand`, `LogCommand`, `PathCommand`, `AncestorsCommand`, `SearchCommand`, `ExitCommand` |
 | `mini_git/cli` | 사용자 입력 파싱, 결과 포맷팅, REPL 제어 | `CommandParser`, `OutputFormatter`, `MiniGitCLI` |
 
@@ -166,6 +166,7 @@ classDiagram
     CommitGraphAnalyzer ..|> GraphAnalyzer
     CommitGraphAnalyzer --> Sorter
     InvertedCommitIndex ..|> CommitIndex
+    InvertedCommitIndex --> AhoCorasickMatcher
     Sha256HashGenerator ..|> HashGenerator
     MergeSorter ..|> Sorter
 ```
