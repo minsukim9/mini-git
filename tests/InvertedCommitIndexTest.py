@@ -31,6 +31,20 @@ class InvertedCommitIndexTest(unittest.TestCase):
         self.assertEqual(self.index.search_by_keyword("Add login"), ["h1"])
         self.assertEqual(self.index.search_by_keyword("login add"), [])
 
+    def test_multi_word_search_respects_token_boundaries(self) -> None:
+        """부분 문자열이 아닌 연속된 전체 토큰으로만 다중 단어 구문을 검색한다."""
+        misleading = Commit(
+            "h4",
+            "foo barista bar",
+            "Alice",
+            self.c1.timestamp,
+            ("h3",),
+            4,
+        )
+        self.index.index_commit(misleading)
+
+        self.assertEqual(self.index.search_by_keyword("foo bar"), [])
+
     def test_author_lookup(self) -> None:
         """작성자 역색인에서 정확한 작성자별 커밋 목록을 반환한다."""
         self.assertEqual(self.index.search_by_author("Alice"), ["h1", "h3"])

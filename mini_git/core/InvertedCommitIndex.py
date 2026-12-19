@@ -1,5 +1,6 @@
-"""해시맵 기반 커밋 역색인(Inverted Index) 구현 모듈."""
+"""역색인과 아호-코라식 구문 검증을 결합한 커밋 검색 모듈."""
 
+from mini_git.core.AhoCorasickMatcher import AhoCorasickMatcher
 from mini_git.interface.CommitIndex import CommitIndex
 from mini_git.model.Commit import Commit
 
@@ -12,11 +13,11 @@ class InvertedCommitIndex(CommitIndex):
     """
 
     def __init__(self) -> None:
-        """키워드 역색인, 작성자 역색인, 정규화 메시지 저장소를 초기화한다."""
+        """키워드 역색인, 작성자 역색인, 정규화 토큰 저장소를 초기화한다."""
         # dict[str, None]을 순서가 보존되는 O(1) 중복 제거 집합으로 활용한다.
         self._keyword_index: dict[str, dict[str, None]] = {}
         self._author_index: dict[str, dict[str, None]] = {}
-        self._normalized_messages: dict[str, str] = {}
+        self._normalized_messages: dict[str, tuple[str, ...]] = {}
 
     def index_commit(self, commit: Commit) -> None:
         """커밋의 메시지 토큰과 작성자를 역색인에 추가한다."""
@@ -28,7 +29,7 @@ class InvertedCommitIndex(CommitIndex):
         author_postings = self._author_index.setdefault(commit.author, {})
         author_postings[commit.hash] = None
 
-        self._normalized_messages[commit.hash] = " ".join(tokens)
+        self._normalized_messages[commit.hash] = tuple(tokens)
 
     def search_by_keyword(self, query: str) -> list[str]:
         """단일 또는 다중 토큰 키워드 질의에 해당하는 커밋 해시 목록을 반환한다.
@@ -53,13 +54,13 @@ class InvertedCommitIndex(CommitIndex):
 
         # 후보 비교 횟수를 최소화하기 위해 가장 작은 포스팅 딕셔너리를 기준으로 교집합을 계산한다.
         smallest_postings = min(posting_lists, key=len)
-        normalized_phrase = " ".join(tokens)
+        matcher = AhoCorasickMatcher([tokens])
         matched_hashes: list[str] = []
 
         for commit_hash in smallest_postings:
             if all(commit_hash in postings for postings in posting_lists):
-                normalized_msg = self._normalized_messages.get(commit_hash, "")
-                if normalized_phrase in normalized_msg:
+                normalized_tokens = self._normalized_messages.get(commit_hash, ())
+                if matcher.contains_match(normalized_tokens):
                     matched_hashes.append(commit_hash)
 
         return matched_hashes
