@@ -1,0 +1,13 @@
+# Python 캐시 및 컴파일 산출물
+__pycache__/
+*.py[cod]
+*$py.class
+
+# 가상환경
+.venv/
+venv/
+
+# macOS 및 IDE 설정 파일
+.DS_Store
+.idea/
+.vscode/
