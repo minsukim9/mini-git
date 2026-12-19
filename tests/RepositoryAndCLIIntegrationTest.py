@@ -169,3 +169,30 @@ class RepositoryAndCLIIntegrationTest(unittest.TestCase):
             parser.parse("LOG --sort-by")
         with self.assertRaises(InvalidArgsError):
             parser.parse("LOG --=date")
+
+    def test_quoted_commit_message_starting_with_double_hyphen_is_positional(self) -> None:
+        """따옴표로 묶은 -- 시작 커밋 메시지를 옵션이 아닌 위치 인자로 처리한다."""
+        app = create_app(clock=FakeClock())
+        app.execute_line("INIT Alice")
+
+        result = app.execute_line('COMMIT "--fix=login parser"')
+
+        assert result is not None
+        self.assertIn("--fix=login parser", result.output)
+        search_result = app.execute_line('SEARCH "--fix=login parser"')
+        assert search_result is not None
+        self.assertIn("Found 1 commit:", search_result.output)
+
+    def test_quoted_search_value_matching_option_name_is_positional(self) -> None:
+        """바깥쪽 따옴표로 묶인 실제 옵션 형태의 검색어를 위치 인자로 유지한다."""
+        parser = CommandParser()
+
+        keyword_request = parser.parse('SEARCH "--author=Alice"')
+        author_request = parser.parse('SEARCH --author="Alice Kim"')
+
+        assert keyword_request is not None
+        assert author_request is not None
+        self.assertEqual(keyword_request.args, ("--author=Alice",))
+        self.assertEqual(keyword_request.options, {})
+        self.assertEqual(author_request.args, ())
+        self.assertEqual(author_request.options, {"author": "Alice Kim"})

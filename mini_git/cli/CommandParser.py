@@ -9,6 +9,11 @@ from mini_git.model.CommandRequest import CommandRequest
 class CommandParser:
     """사용자가 입력한 한 줄 문자열을 CommandRequest 객체로 변환하는 파서."""
 
+    SUPPORTED_OPTIONS = {
+        "LOG": frozenset({"sort-by"}),
+        "SEARCH": frozenset({"author"}),
+    }
+
     def parse(self, raw_line: str) -> CommandRequest | None:
         """원본 입력을 토큰화하여 명령어, 위치 인자, '--키=값' 옵션을 추출한다.
 
@@ -19,8 +24,12 @@ class CommandParser:
         if not stripped:
             return None
 
+        raw_tokens = self._split_raw_tokens(stripped)
+        tokens: list[str] = []
         try:
-            tokens = shlex.split(stripped)
+            for raw_token in raw_tokens:
+                parsed_token = shlex.split(raw_token)
+                tokens.append(parsed_token[0])
         except ValueError as exc:
             raise InvalidArgsError("Malformed quotes in input") from exc
 
@@ -31,8 +40,15 @@ class CommandParser:
         args: list[str] = []
         options: dict[str, str] = {}
 
-        for token in tokens[1:]:
-            if token.startswith("--"):
+        supported_options = self.SUPPORTED_OPTIONS.get(command_name, frozenset())
+        for token, raw_token in zip(tokens[1:], raw_tokens[1:]):
+            is_unquoted_option = raw_token.startswith("--")
+            option_key = (
+                token[2:].split("=", 1)[0].lower() if is_unquoted_option else ""
+            )
+            if is_unquoted_option and token.startswith("--="):
+                raise InvalidArgsError(f"Invalid option: {token}")
+            if option_key in supported_options:
                 if "=" not in token:
                     raise InvalidArgsError(f"Expected --option=value syntax: {token}")
                 opt_key, opt_val = token[2:].split("=", 1)
@@ -48,3 +64,42 @@ class CommandParser:
             args=tuple(args),
             options=options,
         )
+
+    @staticmethod
+    def _split_raw_tokens(raw_line: str) -> list[str]:
+        """따옴표와 이스케이프 문자를 유지한 원본 토큰 단위로 입력을 분리한다."""
+        tokens: list[str] = []
+        current: list[str] = []
+        quote: str | None = None
+        escaped = False
+
+        for character in raw_line:
+            if escaped:
+                current.append(character)
+                escaped = False
+                continue
+
+            if character == "\\" and quote != "'":
+                current.append(character)
+                escaped = True
+                continue
+
+            if quote is not None:
+                current.append(character)
+                if character == quote:
+                    quote = None
+                continue
+
+            if character in {"'", '"'}:
+                current.append(character)
+                quote = character
+            elif character.isspace():
+                if current:
+                    tokens.append("".join(current))
+                    current = []
+            else:
+                current.append(character)
+
+        if current:
+            tokens.append("".join(current))
+        return tokens
